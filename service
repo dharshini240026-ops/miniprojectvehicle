@@ -1,0 +1,110 @@
+package minipro;
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.time.LocalDate;
+import java.util.List;
+
+public class ServiceTrackerGUI extends JFrame {
+    private Vehicle vehicle;
+    private DefaultTableModel tableModel;
+
+    public ServiceTrackerGUI() {
+        vehicle = new Vehicle("My Car", 10000);
+        setTitle("Vehicle Service Tracker");
+        setSize(700, 400);
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLayout(new BorderLayout());
+
+        tableModel = new DefaultTableModel(new String[]{
+                "Service Date", "Mileage", "Notes", "Next Service Date", "Next Mileage"
+        }, 0);
+        JTable table = new JTable(tableModel);
+        add(new JScrollPane(table), BorderLayout.CENTER);
+
+        JPanel buttonPanel = new JPanel();
+        JButton addButton = new JButton("Add Service");
+        JButton deleteButton = new JButton("Delete Selected");
+        JButton reminderButton = new JButton("Check Reminders");
+        JButton updateMileageButton = new JButton("Update Mileage");
+
+        buttonPanel.add(addButton);
+        buttonPanel.add(deleteButton);
+        buttonPanel.add(reminderButton);
+        buttonPanel.add(updateMileageButton);
+        add(buttonPanel, BorderLayout.SOUTH);
+
+        addButton.addActionListener(e -> onAddService());
+        deleteButton.addActionListener(e -> onDeleteService(table));
+        reminderButton.addActionListener(e -> onCheckReminders());
+        updateMileageButton.addActionListener(e -> onUpdateMileage());
+
+        setVisible(true);
+    }
+
+    private void onAddService() {
+        try {
+            LocalDate serviceDate = LocalDate.parse(JOptionPane.showInputDialog("Enter Service Date (YYYY-MM-DD):"));
+            int mileage = Integer.parseInt(JOptionPane.showInputDialog("Enter Mileage:"));
+            String notes = JOptionPane.showInputDialog("Enter Notes:");
+            String nextDateStr = JOptionPane.showInputDialog("Next Service Date (YYYY-MM-DD, optional):");
+            String nextMileageStr = JOptionPane.showInputDialog("Next Service Mileage (optional):");
+
+            LocalDate nextServiceDate = nextDateStr.isEmpty() ? null : LocalDate.parse(nextDateStr);
+            Integer nextServiceMileage = nextMileageStr.isEmpty() ? null : Integer.parseInt(nextMileageStr);
+
+            ServiceRecord record = new ServiceRecord(serviceDate, mileage, notes, nextServiceDate, nextServiceMileage);
+            vehicle.addService(record);
+
+            tableModel.addRow(new Object[]{
+                    record.getServiceDate(), record.getMileage(), record.getNotes(),
+                    record.getNextServiceDate(), record.getNextServiceMileage()
+            });
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }
+    }
+
+    private void onDeleteService(JTable table) {
+        int selectedRow = table.getSelectedRow();
+        if (selectedRow >= 0) {
+            vehicle.getServiceHistory().remove(selectedRow);
+            tableModel.removeRow(selectedRow);
+        } else {
+            JOptionPane.showMessageDialog(this, "Select a row to delete.");
+        }
+    }
+
+    private void onCheckReminders() {
+        try {
+            int daysAhead = Integer.parseInt(JOptionPane.showInputDialog("Enter days ahead to check:"));
+            int mileageAhead = Integer.parseInt(JOptionPane.showInputDialog("Enter mileage range to check:"));
+            List<ServiceRecord> reminders = vehicle.getUpcomingServices(daysAhead, mileageAhead);
+
+            if (reminders.isEmpty()) {
+                JOptionPane.showMessageDialog(this, "No upcoming services.");
+            } else {
+                StringBuilder sb = new StringBuilder("Upcoming Services:\n");
+                for (ServiceRecord r : reminders) sb.append(r.toString()).append("\n");
+                JOptionPane.showMessageDialog(this, sb.toString());
+            }
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }
+    }
+
+    private void onUpdateMileage() {
+        try {
+            int newMileage = Integer.parseInt(JOptionPane.showInputDialog("Enter new mileage:"));
+            vehicle.updateMileage(newMileage);
+            JOptionPane.showMessageDialog(this, "Mileage updated!");
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, "Error: " + ex.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(ServiceTrackerGUI::new);
+    }
+}
+
